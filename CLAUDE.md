@@ -12,15 +12,18 @@ Se abre desde `index.html` (inicio de sesión) y cada módulo es una carpeta ind
 | `sistema-ordenes/` | Costeo por órdenes; contiene los **archivos compartidos** (CSS, `js/supabase-config.js`, `js/db.js`, `js/utils.js`) que usan los demás módulos |
 | `sistema-contable/` | Contabilidad |
 | `sistema-costeo-abc/` | Costeo basado en actividades (ABC) — el módulo más desarrollado |
-| `sistema-costos-conjuntos/` | Costos conjuntos |
+| `sistema-costos-conjuntos/` | Costos por proceso (la carpeta conserva el nombre antiguo; ver sección abajo) |
 | `aurora/` y `supabase/functions/aurora/` | Asistente "Aurora" (lee el resumen ABC desde `localStorage['aurora_abc']`) |
 
 ## Supabase
 
 - Proyecto correcto: **`cngdylllnpwbcscbeucq`** (URL y clave pública en `sistema-ordenes/js/supabase-config.js`).
   ⚠️ Ya pasó una vez que el SQL se ejecutó en otro proyecto por error: verificar siempre el código del proyecto.
-- Claude no tiene acceso directo a Supabase: los cambios de base de datos se entregan como SQL para que el usuario
-  lo ejecute en Supabase → SQL Editor.
+- Acceso de administrador: `.env` (ignorado por git) tiene `SUPABASE_ACCESS_TOKEN` (sbp_…) y `SUPABASE_SECRET_KEY`.
+  El SQL se ejecuta con la Management API: `POST https://api.supabase.com/v1/projects/<ref>/database/query`
+  con `{"query": "..."}` y `Authorization: Bearer <token>`. Leer el `.env` con Python quitando espacios
+  (los valores tienen un espacio después del `=`); nunca hacer `source .env` ni imprimir los valores.
+  Aun así, guardar los cambios de estructura también como SQL re-ejecutable en el repositorio.
 - Los scripts SQL deben ser **re-ejecutables sin borrar datos** (`create table if not exists`, `drop policy if exists`, etc.).
 - Las tablas usan RLS con una política abierta para `anon` y `authenticated` (mismo criterio en todo el sistema).
 
@@ -42,9 +45,47 @@ Archivos: `index.html`, `js/abc.js` (lógica e interfaz), `js/abc-seed.js` (dato
 - Si faltan tablas nuevas, la página sigue funcionando en memoria y muestra un aviso para ejecutar `sql/abc_schema.sql`.
 - Menú: solo el lateral (agrupado, se oculta solo, pestaña en el borde para abrirlo, opción "Mantener menú fijo").
 
+## Costos por proceso (`sistema-costos-conjuntos/`)
+
+Archivos: `index.html`, `js/proc.js` (motor de cálculo + interfaz, prefijo `proc…`), `js/proc-casos.js` (casos de ejemplo),
+`css/proc.css` (prefijo `pc-`), `sql/proc_schema.sql` (tablas `proc_modelos` y `proc_bitacora`).
+
+- Notación de la clase: UIIPP + UPROD + UAg = UTT + UTNT + UP + UIFPP; UT = UTT + UTNT; UEQ = UT + %avance × UIFPP;
+  CUEQ = costo / UEQ; costo total unitario = Σ CUᵢ. UIFPP se calcula solo.
+- El costo del dpto anterior entra como un elemento más con 100% de avance; así las unidades agregadas y las pérdidas
+  normales (que no entran a UEQ) ajustan solas el costo unitario. Pérdida anormal: entra a UEQ y se carga a gasto (65.9).
+- Promedio ponderado (por defecto) y PEPS. Un modelo JSON por período (`proc_modelos.datos`); "Nuevo período" arrastra
+  el UIFPP y su costo como UIIPP del mes siguiente. Período cerrado = no editable.
+- Solo costos por proceso: el usuario NO quiere productos conjuntos (se quitaron a pedido). El último dpto envía al almacén.
+- `js/proc-control.js`: **asistente "Ingresar datos"** (pasos: configuración → unidades y costos de cada dpto → resultado;
+  borrador en `localStorage['proc_borrador']`, panel derecho "Proceso en construcción" con cálculos en vivo) y
+  **Tablero de control** en `js/proc-tablero.js` (botón arriba a la derecha, pantalla completa, también `#control`):
+  6 vistas (**Solución paso a paso** por defecto, en `js/proc-solucion.js`: resuelve cada dpto como en la pizarra
+  con números reales y notas en lenguaje simple · Resumen ejecutivo · Producción · Costos · Rentabilidad · Control y auditoría),
+  glosario de siglas (`<abbr>` + botón 📖),, selector de período y
+  "comparar con" (por defecto el mes anterior), KPIs con variación y mini tendencia, medidores, hallazgos automáticos,
+  diagrama Sankey del flujo de costos (chartjs-chart-sankey@0.12.1), estructura del CU final por dpto × elemento
+  (`procEstructuraCU`), mapa de calor del presupuesto, controles de cuadre (`procControles`) y auditoría.
+  Cada número con `data-traza` abre el panel de trazabilidad (`procTraza(clave)` en proc-control.js).
+- El menú lateral NO tiene "Tablero": el resultado se ve solo con el botón "Tablero de control" (pedido del usuario).
+- `js/proc-erp.js` (módulos ERP, todo dentro del JSON del período): **Documentos fuente** (`movimientos`: vales VS,
+  planillas PL, facturas FA, recibos RS, depreciación DP; si un elemento tiene documentos, su costo = Σ documentos y
+  el campo manual queda de solo lectura), **Almacén y ventas** (`almacen`: kardex PT a promedio ponderado, ventas con
+  IGV 18%, gastos adm./ventas), **Estados de costos** (estado de costo de producción y ventas + resultados, con
+  conciliación), **Presupuesto y variaciones** (`presupuesto[idDpto][cod]`, CU estándar, semáforo ±5%) y
+  **Análisis histórico** (todos los períodos). `procArrastre()` pasa IFPP→IIPP e IFPT→IIPT al crear un período.
+- En Supabase hay sep–dic 2026 (sep–nov cerrados) encadenados con la línea Coca-Cola, con documentos, ventas y presupuesto.
+- Caso por defecto: `cocacola` (Línea Coca-Cola 500 ml: jarabe → mezcla con 300 000 L agregados → embotellado).
+- El Excel de la clase (`2025 2 UNI CCP MODELO DE COSTOS POR PROCESO.xlsx`) tiene errores: no resta unidades perdidas
+  del costo del dpto anterior, `#REF!` en PROTECHO y UTNT inconsistente. Los casos de `proc-casos.js` usan sus datos con el cálculo correcto.
+- Sin la tabla en Supabase trabaja en `localStorage['proc_modelos']` y muestra un aviso.
+
 ## Forma de trabajar
 
 - Responder en **español**, con explicaciones sencillas (proyecto universitario de costos).
 - Mantener el estilo existente: funciones con prefijo `abc…`, textos de la interfaz en español, montos con `abcSoles()`.
 - Al subir de versión archivos del ABC, cambiar `CACHE` en `sistema-costeo-abc/sw.js` para que la app instalada se actualice.
 - Las librerías externas se cargan desde `cdn.jsdelivr.net` con versión fija.
+
+- Prioridad del usuario: que sea **usable y que el profesor lo entienda** (no agregar funciones por agregar). Usar la
+  notación de la clase (UIIPP, UPROD, UAg, UTT, UTNT, UP, UIFPP, UEQ, CUEQ, CU = Σ CUᵢ) y explicar en lenguaje simple.

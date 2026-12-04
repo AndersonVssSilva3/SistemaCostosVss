@@ -17,8 +17,8 @@ const SISTEMAS = [
     },
     {
         id: 'conjuntos',
-        nombre: 'Costos Conjuntos',
-        icono: '🧬',
+        nombre: 'Costos por Proceso',
+        icono: '⚙️',
         color: 'green',
         url: '../sistema-costos-conjuntos/index.html'
     },

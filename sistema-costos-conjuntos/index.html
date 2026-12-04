@@ -3,48 +3,160 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VSS S.A.C. - Sistema en construcción</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏭</text></svg>">
-    <link rel="stylesheet" href="../sistema-contable/css/styles.css">
-    <link rel="stylesheet" href="../sistema-contable/css/professional.css">
-    <link rel="stylesheet" href="../sistema-contable/css/plaza-vea.css">
-    <link rel="stylesheet" href="../sistema-contable/css/plaza-vea-3d.css">
-    <link rel="stylesheet" href="../sistema-contable/css/fab-menu.css">
+    <title>VSS · Costos por Proceso</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙️</text></svg>">
+    <link rel="stylesheet" href="../sistema-ordenes/css/styles.css">
+    <link rel="stylesheet" href="../sistema-ordenes/css/professional.css">
+    <link rel="stylesheet" href="../sistema-ordenes/css/vss.css">
+    <link rel="stylesheet" href="../sistema-ordenes/css/vss-3d.css">
+    <link rel="stylesheet" href="../sistema-ordenes/css/fab-menu.css">
+    <link rel="stylesheet" href="../sistema-ordenes/css/ordenes.css">
+    <link rel="stylesheet" href="css/proc.css">
+    <meta name="theme-color" content="#E30613">
 </head>
 <body>
 
 <div class="header">
     <div>
-        <div class="company-name">VSS S.A.C.</div>
-        <h1>🚧 Sistema en construcción</h1>
+        <div class="company-name">VSS S.A.C. · Sistema de Costos por Proceso</div>
+        <h1 id="pcTitulo">◉ Tablero</h1>
     </div>
-    <div>
-        <a href="../sistema-contable/index.html" class="home-btn">🏠 Inicio</a>
-    </div>
-</div>
-
-<div class="main-content" style="text-align:center; padding-top:80px;">
-    <div class="card" style="max-width:600px; margin:0 auto;">
-        <h2>🚧 Este sistema estará disponible próximamente</h2>
-        <p style="color:#666; margin:20px 0;">
-            El módulo que intentas acceder está en desarrollo.
-        </p>
-        <a href="../sistema-contable/index.html" class="btn btn-primary" style="margin-top:20px;">
-            ← Volver al Sistema Contable
-        </a>
+    <div class="pc-header-right">
+        <label for="pcPeriodo">Período</label>
+        <select id="pcPeriodo" class="pc-periodo" onchange="procAbrirPeriodo(this.value)"></select>
+        <button class="btn pc-btn-head" onclick="procNuevoPeriodo()" title="Crear el siguiente mes con el inventario final como inventario inicial">＋ Nuevo período</button>
+        <button class="btn pc-btn-head" id="pcBtnCerrar" onclick="procAlternarCierre()">🔒 Cerrar período</button>
+        <button class="btn btn-success pc-btn-head" onclick="procExportarExcel()">📊 Excel</button>
+        <button class="btn pc-btn-head" onclick="window.print()">🖨️ Imprimir</button>
+        <span class="pc-guardado" id="pcGuardado"></span>
+        <button class="btn pc-btn-control" onclick="procAbrirControl()" title="Resultado final en pantalla completa, con trazabilidad">📊 Tablero de control</button>
     </div>
 </div>
 
-<!-- Fallback textCell -->
+<div class="main-content" id="workspace">
+    <div id="alertContainer"></div>
+    <div id="pcModo"></div>
+    <div id="pcCargando" class="card pc-muted" style="text-align:center">⏳ Cargando…</div>
+
+    <!-- ==================== INGRESAR DATOS (asistente) ==================== -->
+    <div class="tab-content" id="tab-ingreso">
+        <div id="pcAsis"></div>
+    </div>
+
+    <!-- ==================== DOCUMENTOS FUENTE ==================== -->
+    <div class="tab-content" id="tab-documentos"><div class="pc-avisos-slot"></div><div id="pcDocs"></div></div>
+
+    <!-- ==================== ALMACÉN Y VENTAS ==================== -->
+    <div class="tab-content" id="tab-almacen"><div class="pc-avisos-slot"></div><div id="pcAlmacen"></div></div>
+
+    <!-- ==================== ESTADOS DE COSTOS ==================== -->
+    <div class="tab-content" id="tab-estados"><div id="pcEstados"></div></div>
+
+    <!-- ==================== PRESUPUESTO ==================== -->
+    <div class="tab-content" id="tab-presupuesto"><div id="pcPresu"></div></div>
+
+    <!-- ==================== HISTÓRICO ==================== -->
+    <div class="tab-content" id="tab-historico"><div id="pcHist"></div></div>
+
+    <!-- ==================== FLUJO ==================== -->
+    <div class="tab-content" id="tab-flujo">
+        <div class="card">
+            <h2>Flujo físico y de costos</h2>
+            <div id="pcFlujo"></div>
+        </div>
+        <div class="card">
+            <h2>Ecuación de unidades por departamento</h2>
+            <div id="pcEcuaciones"></div>
+        </div>
+    </div>
+
+    <!-- ==================== DATOS DE PRODUCCIÓN ==================== -->
+    <div class="tab-content" id="tab-dptos">
+        <div class="pc-avisos-slot"></div>
+        <div class="card pc-dptos-top">
+            <div class="pc-chips" id="pcChips"></div>
+            <div class="pc-metodo" id="pcMetodo"></div>
+        </div>
+        <div class="pc-dpto-layout">
+            <div class="card" id="pcDptoForm"></div>
+            <div class="card pc-dpto-res">
+                <h2>Resultado del departamento</h2>
+                <div id="pcDptoResumen"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== PLAN DE CANTIDADES ==================== -->
+    <div class="tab-content" id="tab-cantidades">
+        <div class="pc-avisos-slot"></div>
+        <div id="pcCantidades"></div>
+    </div>
+
+    <!-- ==================== UNIDADES EQUIVALENTES ==================== -->
+    <div class="tab-content" id="tab-ueq">
+        <div id="pcUEQ"></div>
+    </div>
+
+    <!-- ==================== INFORME ==================== -->
+    <div class="tab-content" id="tab-informe">
+        <div id="pcInforme"></div>
+    </div>
+
+    <!-- ==================== ASIENTOS ==================== -->
+    <div class="tab-content" id="tab-asientos">
+        <div class="card">
+            <h2>Libro diario del proceso productivo</h2>
+            <div class="table-container pc-sin-limite"><table class="pc-diario" id="pcAsientos"></table></div>
+        </div>
+        <div class="card">
+            <h2>Mayor de productos en proceso</h2>
+            <div class="pc-mayor" id="pcMayor"></div>
+        </div>
+    </div>
+
+    <!-- ==================== CASOS Y PERÍODOS ==================== -->
+    <div class="tab-content" id="tab-casos">
+        <div class="card">
+            <h2>Casos</h2>
+            <div class="pc-casos" id="pcCasos"></div>
+        </div>
+        <div class="card">
+            <h2>Períodos</h2>
+            <div class="table-container"><table>
+                <thead><tr><th>Período</th><th>Caso</th><th>Estado</th><th>Última modificación</th><th></th></tr></thead>
+                <tbody id="pcPeriodos"></tbody>
+            </table></div>
+        </div>
+        <div class="card">
+            <h2>Bitácora</h2>
+            <div class="table-container"><table>
+                <thead><tr><th>Fecha</th><th>Período</th><th>Acción</th><th>Detalle</th><th>Usuario</th></tr></thead>
+                <tbody id="pcBitacora"></tbody>
+            </table></div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-chart-sankey@0.12.1/dist/chartjs-chart-sankey.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="../sistema-ordenes/js/supabase-config.js"></script>
+<script src="../sistema-ordenes/js/db.js"></script>
+<script src="../sistema-ordenes/js/utils.js"></script>
+<script src="../sistema-ordenes/js/fab-menu.js"></script>
+<script src="js/proc-casos.js"></script>
+<script src="js/proc.js"></script>
+<script src="js/proc-erp.js"></script>
+<script src="js/proc-control.js"></script>
+<script src="js/proc-tablero.js"></script>
+<script src="js/proc-solucion.js"></script>
 <script>
-    window.textCell = window.textCell || function(value) {
-        if (value === null || value === undefined) return '';
-        return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    };
+    document.addEventListener('DOMContentLoaded', async function() {
+        initSupabase();
+        await initCostosProceso();
+    });
 </script>
-
-<script src="../sistema-contable/js/fab-menu.js"></script>
 
 <script src="../aurora/aurora.js" defer></script>
 </body>

@@ -34,7 +34,7 @@
         'ordenes-hoja':         { url: 'sistema-ordenes/hoja-costos.html',  nombre: 'Hoja de Costos',                claves: ['hoja de costos', 'hoja de costo'] },
         'ordenes-eeff':         { url: 'sistema-ordenes/eeff-ot.html',      nombre: 'Estados Financieros (OT)',      claves: ['estados financieros de ordenes', 'eeff ot'] },
         'ordenes-reportes':     { url: 'sistema-ordenes/reportes.html',     nombre: 'Reportes',                      claves: ['reportes', 'reporte'] },
-        'conjuntos':            { url: 'sistema-costos-conjuntos/index.html', nombre: 'Costos Conjuntos',            claves: ['costos conjuntos', 'conjuntos'] },
+        'conjuntos':            { url: 'sistema-costos-conjuntos/index.html', nombre: 'Costos por Proceso',     claves: ['costos por proceso', 'costeo por procesos', 'costos por procesos', 'unidades equivalentes', 'informe de costos de produccion'] },
         'abc-resumen':          { url: 'sistema-costeo-abc/index.html#resumen',  nombre: 'Costeo ABC · Resumen',     claves: ['costeo abc', 'sistema abc', 'abc', 'resumen abc'] },
         'abc-centros':          { url: 'sistema-costeo-abc/index.html#centros',  nombre: 'Centros de Actividad',     claves: ['centros de actividad', 'mapa de procesos', 'organigrama', 'mof', 'manual de funciones'] },
         'abc-recursos':         { url: 'sistema-costeo-abc/index.html#recursos', nombre: 'Recursos ABC',             claves: ['recursos'] },

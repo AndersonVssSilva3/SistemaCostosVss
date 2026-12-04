@@ -1,0 +1,7 @@
+# Claves y tokens: nunca subir a GitHub
+.env
+.env.*
+!.env.example
+
+# Archivos temporales de Supabase CLI
+supabase/.temp/
